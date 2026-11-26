@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Ledger API client implementation"
 edition.workspace = true
 license.workspace = true
+rust-version = "1.100.0"
 
 [features]
 default = ["v2"]
@@ -22,7 +23,7 @@ tls-native-roots = ["tonic/tls-native-roots", "_tls-any"]
 # Internal feature, don't use it
 _tls-any = []
 
-v2 = ["ledger-api-proto/v2", "ledger-api-types/v2"]
+v2 = ["ledger-api-proto/v2", "ledger-api-types/v2", "dep:parking_lot"]
 
 [dependencies]
 canton-base.workspace = true
@@ -34,19 +35,31 @@ ledger-api-proto = { workspace = true, features = [
   "transport",
 ] }
 ledger-api-types.workspace = true
+parking_lot = { workspace = true, optional = true }
 protobuf-utils.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["time"] }
+tokio = { workspace = true, features = ["time", "sync", "macros"] }
 tokio-stream.workspace = true
 tonic = { workspace = true, features = ["channel"] }
-tower.workspace = true
+tower = { workspace = true, features = ["retry"] }
 tracing = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["std", "v4"] }
 
 [dev-dependencies]
 pretty_assertions.workspace = true
 rstest.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "signal"] }
 tonic-types.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "subscriber_example"
+path = "examples/subscriber_example.rs"
+required-features = ["v2"]
+
+[[example]]
+name = "custom_handler_example"
+path = "examples/custom_handler_example.rs"
+required-features = ["v2"]

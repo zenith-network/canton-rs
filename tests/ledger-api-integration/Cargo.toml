@@ -29,3 +29,6 @@ daml-lf-codegen = { workspace = true, features = ["v2", "format", "env"] }
 dpm-build.workspace = true
 prost = { workspace = true, features = ["std"] }
 zip = { workspace = true, features = ["deflate"] }
+
+[lints]
+workspace = true

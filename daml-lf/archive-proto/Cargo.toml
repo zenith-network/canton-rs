@@ -15,3 +15,6 @@ prost = { workspace = true, features = ["derive"] }
 
 [build-dependencies]
 prost-build.workspace = true
+
+[lints]
+workspace = true

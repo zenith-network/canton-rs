@@ -18,3 +18,6 @@ ledger-api-value-derive = { workspace = true, optional = true }
 ledger-api-value-proto.workspace = true
 protobuf-utils.workspace = true
 thiserror.workspace = true
+
+[lints]
+workspace = true

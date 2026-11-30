@@ -21,3 +21,6 @@ uuid = { workspace = true, features = ["std", "v7"] }
 
 [dev-dependencies]
 pretty_assertions.workspace = true
+
+[lints]
+workspace = true

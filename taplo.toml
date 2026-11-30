@@ -25,7 +25,9 @@ keys = [
   "target.*.dependencies",
   "target.*.dev-dependencies",
   "target.*.build-dependencies",
+  "lints.cargo",
   "workspace.dependencies",
+  "workspace.lints.cargo",
 ]
 
 [rule.formatting]

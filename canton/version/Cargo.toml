@@ -10,3 +10,6 @@ semver = { workspace = true, default-features = true }
 
 [build-dependencies]
 semver.workspace = true
+
+[lints]
+workspace = true

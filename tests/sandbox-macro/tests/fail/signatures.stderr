@@ -40,7 +40,6 @@ note: required by a bound in `sandbox::__private::run`
  --> $WORKSPACE/tests/sandbox/src/__private.rs
   |
   | pub async fn run<T, F>(
-  |              --- required by a bound in this function
 ...
   |     F: for<'a> AsyncFnOnce(&'a Sandbox) -> T,
   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `run`
@@ -69,7 +68,6 @@ note: required by a bound in `sandbox::__private::run`
  --> $WORKSPACE/tests/sandbox/src/__private.rs
   |
   | pub async fn run<T, F>(
-  |              --- required by a bound in this function
 ...
   |     F: for<'a> AsyncFnOnce(&'a Sandbox) -> T,
   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `run`
@@ -95,7 +93,6 @@ note: required by a bound in `sandbox::__private::run`
   --> $WORKSPACE/tests/sandbox/src/__private.rs
    |
    | pub async fn run<T, F>(
-   |              --- required by a bound in this function
 ...
    |     F: for<'a> AsyncFnOnce(&'a Sandbox) -> T,
    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `run`
@@ -120,7 +117,6 @@ note: required by a bound in `sandbox::__private::run`
   --> $WORKSPACE/tests/sandbox/src/__private.rs
    |
    | pub async fn run<T, F>(
-   |              --- required by a bound in this function
 ...
    |     F: for<'a> AsyncFnOnce(&'a Sandbox) -> T,
    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `run`

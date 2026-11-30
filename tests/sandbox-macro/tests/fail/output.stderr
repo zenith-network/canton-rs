@@ -8,7 +8,6 @@ note: required by a bound in `sandbox::__private::run`
  --> $WORKSPACE/tests/sandbox/src/__private.rs
   |
   | pub async fn run<T, F>(
-  |              --- required by a bound in this function
 ...
   |     T: Termination,
   |        ^^^^^^^^^^^ required by this bound in `run`

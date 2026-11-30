@@ -20,3 +20,6 @@ tracing = { workspace = true, optional = true }
 pretty_assertions.workspace = true
 rstest.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+
+[lints]
+workspace = true

@@ -15,7 +15,6 @@ builder = []
 canton-types.workspace = true
 daml-lf-archive-proto.workspace = true
 daml-lf-version.workspace = true
-derive_more = { workspace = true, features = ["std", "debug"] }
 hex = { workspace = true, features = ["std"] }
 protobuf-utils.workspace = true
 sha2.workspace = true
@@ -26,6 +25,9 @@ zip = { workspace = true, features = ["deflate"] }
 criterion.workspace = true
 pretty_assertions.workspace = true
 rstest.workspace = true
+
+[lints]
+workspace = true
 
 [[bench]]
 harness = false

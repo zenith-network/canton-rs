@@ -21,3 +21,6 @@ multihash-codetable = { workspace = true, features = ["sha2"] }
 protobuf-utils.workspace = true
 spki = { workspace = true, features = ["alloc"], optional = true }
 thiserror.workspace = true
+
+[lints]
+workspace = true

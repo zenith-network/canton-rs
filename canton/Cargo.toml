@@ -26,3 +26,6 @@ ledger-api = { workspace = true, default-features = true, features = [
 ], optional = true }
 ledger-api-types = { workspace = true, default-features = true }
 ledger-api-value = { workspace = true, default-features = true }
+
+[lints]
+workspace = true

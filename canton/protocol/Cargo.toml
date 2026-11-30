@@ -13,3 +13,6 @@ multihash = { workspace = true, features = ["alloc"] }
 multihash-codetable = { workspace = true, features = ["sha2"] }
 protobuf-utils.workspace = true
 thiserror.workspace = true
+
+[lints]
+workspace = true

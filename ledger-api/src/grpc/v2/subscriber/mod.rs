@@ -254,8 +254,8 @@ where
             let recoverable_error = match self.run_until_result(shutdown.as_mut()).await {
                 // shutdown resolved
                 Ok(output) => return Ok(output),
-                Err(UpdatesError::Unrecoverable(error)) => return Err(error),
-                Err(error) => error,
+                Err(Error::Unrecoverable(error)) => return Err(error),
+                Err(Error::Recoverable(error)) => error,
             };
 
             if self.state.get().last_handled_offset > offset_before {
@@ -293,7 +293,7 @@ where
     async fn run_until_result<F>(
         &self,
         mut shutdown: Pin<&mut F>,
-    ) -> Result<F::Output, UpdatesError<H::Error>>
+    ) -> Result<F::Output, Error<H::Error>>
     where
         F: Future,
     {
@@ -309,7 +309,7 @@ where
         let updates = tokio::select! {
             biased;
             output = shutdown.as_mut() => return on_shutdown(output),
-            result = get_updates => result.map_err(SubscriberError::UpdateStreamError)?,
+            result = get_updates => result.map_err(UnrecoverableError::UpdateStreamError)?,
         };
 
         self.handle_updates(updates, shutdown).await
@@ -320,7 +320,7 @@ where
         &self,
         mut updates: U,
         mut shutdown: Pin<&mut F>,
-    ) -> Result<F::Output, UpdatesError<H::Error>>
+    ) -> Result<F::Output, Error<H::Error>>
     where
         U: Stream<Item = Result<StreamingUpdate<S>, LedgerApiError>> + Unpin,
         F: Future,
@@ -331,11 +331,11 @@ where
             let next_update = tokio::select! {
                 biased;
                 output = shutdown.as_mut() => return on_shutdown(output),
-                result = updates.try_next() => result.map_err(UpdatesError::UpdateError)?,
+                result = updates.try_next() => result.map_err(RecoverableError::UpdateError)?,
             };
 
             let Some(update) = next_update else {
-                return Err(UpdatesError::UpdateStreamEnded);
+                return Err(RecoverableError::UpdateStreamEnded.into());
             };
 
             let maybe_output = self.handle_update(update, shutdown.as_mut()).await?;
@@ -355,7 +355,7 @@ where
         &self,
         update: StreamingUpdate<S>,
         mut shutdown: Pin<&mut F>,
-    ) -> Result<Option<F::Output>, UpdatesError<H::Error>>
+    ) -> Result<Option<F::Output>, Error<H::Error>>
     where
         F: Future,
     {
@@ -370,7 +370,7 @@ where
 
             time::timeout(SHUTDOWN_TIMEOUT, handler)
                 .await
-                .map_err(|_| SubscriberError::ShutdownTimeout)
+                .map_err(|_| UnrecoverableError::ShutdownTimeout)
         };
 
         // We only handle shutdown on fetching new updates - this allows the handler to finish
@@ -383,7 +383,7 @@ where
             output = shutdown.as_mut() => (wait_for_handler(handle_update).await?, Some(output))
         };
 
-        result.map_err(SubscriberError::HandlingError)?;
+        result.map_err(UnrecoverableError::HandlingError)?;
         self.state.set_last_handled_offset(offset);
 
         Ok(maybe_output)
@@ -406,13 +406,32 @@ pub enum SubscriberError<E: StdError> {
     ShutdownTimeout,
 }
 
-/// This error type is handled by the subscriber internally, that's why this is private.
-#[derive(Debug, thiserror::Error)]
-enum UpdatesError<E: StdError> {
-    /// Unrecoverable error.
-    #[error(transparent)]
-    Unrecoverable(#[from] SubscriberError<E>),
+/// Private type alias (renamed to simplify reading the code).
+///
+/// This error always terminates the main loop.
+type UnrecoverableError<E> = SubscriberError<E>;
 
+/// Private representation of recoverable and unrecoverable errors.
+#[derive(Debug, thiserror::Error)]
+enum Error<E: StdError> {
+    /// Unrecoverable error.
+    ///
+    /// This error always terminates the main loop.
+    #[error(transparent)]
+    Unrecoverable(#[from] UnrecoverableError<E>),
+
+    /// Recoverable error.
+    ///
+    /// This error never terminates the main loop.
+    #[error(transparent)]
+    Recoverable(#[from] RecoverableError),
+}
+
+/// Recoverable error in the subscriber.
+///
+/// This error never terminates the main loop and always handled internally.
+#[derive(Debug, thiserror::Error)]
+enum RecoverableError {
     /// Failed to fetch one update from the stream
     #[error("error on receiving update from updates stream")]
     UpdateError(#[source] LedgerApiError),

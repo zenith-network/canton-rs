@@ -20,7 +20,7 @@ impl<S: TxShape<Event: Send + 'static>> UpdateHandler<S> for CustomHandler<S> {
     type Error = SendError<Transaction<S::Event>>;
 
     async fn handle_update(&self, update: StreamingUpdate<S>) -> Result<(), Self::Error> {
-        // This implementation follows the UpdateHandler rules - it it's cancelled, it's safe to
+        // This implementation follows the UpdateHandler rules - if it's cancelled, it's safe to
         // get and match the same update for the second time.
         // It is also cheap.
         match update {

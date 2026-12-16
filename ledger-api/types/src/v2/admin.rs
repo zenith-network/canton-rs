@@ -1,3 +1,5 @@
+use std::ops::{Deref, DerefMut};
+
 use canton_types::{LedgerString, PartyId, UserId};
 use ledger_api_proto::com::daml::ledger::api::v2::admin as proto;
 use ledger_api_value::v2::errors::{IntoValueError as _, ValueError};
@@ -297,6 +299,174 @@ impl TryFrom<proto::Right> for Right {
             Kind::CanExecuteAsAnyParty(right) => right.try_into().map(Self::CanExecuteAsAnyParty),
             Kind::CanActAsAnyParty(right) => right.try_into().map(Self::CanActAsAnyParty),
         }
+    }
+}
+
+/// Collection of rights.
+///
+/// Provides convenient methods for checking the rights.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Rights(pub Vec<Right>);
+
+impl Rights {
+    /// Create new empty rights.
+    pub const fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// Return the number of rights in the collection.
+    pub const fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Return `true` if the collection contains no rights.
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Create from vector.
+    pub fn from_vec(rights: Vec<Right>) -> Self {
+        Self(rights)
+    }
+
+    /// Convert into vector.
+    pub fn into_vec(self) -> Vec<Right> {
+        self.0
+    }
+
+    /// Return iterator over rights.
+    pub fn iter(&self) -> impl Iterator<Item = &Right> {
+        self.0.iter()
+    }
+
+    /// Returns `true` if there is a right which allows the user to act as `party`.
+    pub fn can_act_as(&self, party: &PartyId) -> bool {
+        self.iter().any(|right| match right {
+            Right::CanActAs(r) if &r.party == party => true,
+            Right::CanActAsAnyParty(_) => true,
+            _ => false,
+        })
+    }
+
+    /// Returns `true` if there is a right which allows the user to read as `party`.
+    ///
+    /// Note that `Act` right implies `Read` right.
+    pub fn can_read_as(&self, party: &PartyId) -> bool {
+        self.iter().any(|right| match right {
+            Right::CanActAs(r) if &r.party == party => true,
+            Right::CanReadAs(r) if &r.party == party => true,
+            Right::CanActAsAnyParty(_) | Right::CanReadAsAnyParty(_) => true,
+            _ => false,
+        })
+    }
+
+    /// Returns `true` if there is a right which allows the user to execute as `party`.
+    ///
+    /// Note that `Act` right implies `Execute` right.
+    pub fn can_execute_as(&self, party: &PartyId) -> bool {
+        self.iter().any(|right| match right {
+            Right::CanActAs(r) if &r.party == party => true,
+            Right::CanExecuteAs(r) if &r.party == party => true,
+            Right::CanActAsAnyParty(_) | Right::CanExecuteAsAnyParty(_) => true,
+            _ => false,
+        })
+    }
+
+    /// Returns `true` if there is a right which allows the user to act as any party.
+    pub fn can_act_as_any_party(&self) -> bool {
+        self.iter()
+            .any(|right| matches!(right, Right::CanActAsAnyParty(_)))
+    }
+
+    /// Returns `true` if there is a right which allows the user to read as any party.
+    ///
+    /// Note that `Act` right implies `Read` right.
+    pub fn can_read_as_any_party(&self) -> bool {
+        self.iter().any(|right| {
+            matches!(
+                right,
+                Right::CanReadAsAnyParty(_) | Right::CanActAsAnyParty(_)
+            )
+        })
+    }
+
+    /// Returns `true` if there is a right which allows the user to execute as any party.
+    ///
+    /// Note that `Act` right implies `Execute` right.
+    pub fn can_execute_as_any_party(&self) -> bool {
+        self.iter().any(|right| {
+            matches!(
+                right,
+                Right::CanExecuteAsAnyParty(_) | Right::CanActAsAnyParty(_)
+            )
+        })
+    }
+
+    /// Returns `true` if there is a right which allows the user to administer the participant.
+    pub fn is_participant_admin(&self) -> bool {
+        self.iter()
+            .any(|right| matches!(right, Right::ParticipantAdmin(_)))
+    }
+
+    /// Returns `true` if there is a right which allows the user to administrate the identity
+    /// provider.
+    pub fn is_identity_provider_admin(&self) -> bool {
+        self.iter()
+            .any(|right| matches!(right, Right::IdentityProviderAdmin(_)))
+    }
+}
+
+impl From<Vec<Right>> for Rights {
+    fn from(value: Vec<Right>) -> Self {
+        Self(value)
+    }
+}
+
+impl From<Rights> for Vec<Right> {
+    fn from(value: Rights) -> Self {
+        value.into_vec()
+    }
+}
+
+impl IntoIterator for Rights {
+    type Item = Right;
+
+    type IntoIter = <Vec<Right> as IntoIterator>::IntoIter;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+impl FromIterator<Right> for Rights {
+    fn from_iter<I: IntoIterator<Item = Right>>(iter: I) -> Self {
+        Self(Vec::from_iter(iter))
+    }
+}
+
+impl AsRef<[Right]> for Rights {
+    fn as_ref(&self) -> &[Right] {
+        self.0.as_ref()
+    }
+}
+
+impl AsMut<[Right]> for Rights {
+    fn as_mut(&mut self) -> &mut [Right] {
+        self.0.as_mut()
+    }
+}
+
+impl Deref for Rights {
+    type Target = [Right];
+
+    fn deref(&self) -> &Self::Target {
+        self.0.deref()
+    }
+}
+
+impl DerefMut for Rights {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.0.deref_mut()
     }
 }
 

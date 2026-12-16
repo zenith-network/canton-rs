@@ -6,7 +6,7 @@ use ledger_api_proto::com::daml::ledger::api::v2::admin::{
 };
 use ledger_api_types::{
     canton_types::{LedgerString, UserId},
-    v2::{Page, PageStringToken, Right, User},
+    v2::{Page, PageStringToken, Right, Rights, User},
     value::v2::errors::IntoValueError as _,
 };
 use protobuf_utils::{InvalidProtoField as _, RequiredProtoField as _};
@@ -82,11 +82,7 @@ impl UserManagementServiceClient {
     /// HasRight(ParticipantAdmin)
     ///     OR IsAuthenticatedIdentityProviderAdmin(user.identity_provider_id)
     /// ```
-    pub async fn create_user(
-        &self,
-        user: User,
-        rights: Vec<Right>,
-    ) -> Result<User, LedgerApiError> {
+    pub async fn create_user(&self, user: User, rights: Rights) -> Result<User, LedgerApiError> {
         let request = proto::CreateUserRequest {
             user: Some(user.into()),
             rights: rights.into_iter().map(Into::into).collect(),
@@ -289,9 +285,9 @@ impl UserManagementServiceClient {
     pub async fn grant_user_rights(
         &self,
         user_id: UserId,
-        rights: Vec<Right>,
+        rights: Rights,
         identity_provider_id: Option<LedgerString>,
-    ) -> Result<Vec<Right>, LedgerApiError> {
+    ) -> Result<Rights, LedgerApiError> {
         let request = proto::GrantUserRightsRequest {
             user_id: user_id.into(),
             rights: rights.into_iter().map(Into::into).collect(),
@@ -340,9 +336,9 @@ impl UserManagementServiceClient {
     pub async fn revoke_user_rights(
         &self,
         user_id: UserId,
-        rights: Vec<Right>,
+        rights: Rights,
         identity_provider_id: Option<LedgerString>,
-    ) -> Result<Vec<Right>, LedgerApiError> {
+    ) -> Result<Rights, LedgerApiError> {
         let request = proto::RevokeUserRightsRequest {
             user_id: user_id.into(),
             rights: rights.into_iter().map(Into::into).collect(),
@@ -392,7 +388,7 @@ impl UserManagementServiceClient {
         &self,
         user_id: Option<UserId>,
         identity_provider_id: Option<LedgerString>,
-    ) -> Result<Vec<Right>, LedgerApiError> {
+    ) -> Result<Rights, LedgerApiError> {
         let request = proto::ListUserRightsRequest {
             user_id: user_id.map(Into::into).unwrap_or_default(),
             identity_provider_id: identity_provider_id.map(Into::into).unwrap_or_default(),

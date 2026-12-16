@@ -17,5 +17,5 @@ pub use package_service::PackageServiceClient;
 pub use party_management_service::{AllocatePartyRequest, PartyManagementServiceClient};
 pub use state_service::{ActiveContractResponse, StateServiceClient};
 pub use update_service::{SingleUpdate, StreamingUpdate, UpdateServiceClient, UpdatesPage};
-pub use user_management_service::UserManagementServiceClient;
+pub use user_management_service::{UserManagementServiceClient, UserUpdate, UserUpdates};
 pub use version_service::{ApiVersion, VersionServiceClient};

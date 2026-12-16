@@ -1,11 +1,14 @@
 use std::num::NonZeroU32;
 
 use canton_base::retry::{RetryConfig, RetryHandler};
-use ledger_api_proto::com::daml::ledger::api::v2::admin::{
-    self as proto, user_management_service_client as svc_proto,
+use ledger_api_proto::{
+    com::daml::ledger::api::v2::admin::{
+        self as proto, user_management_service_client as svc_proto,
+    },
+    prost_types::FieldMask,
 };
 use ledger_api_types::{
-    canton_types::{LedgerString, UserId},
+    canton_types::{LedgerString, PartyId, UserId},
     v2::{Page, PageStringToken, Right, Rights, User},
     value::v2::errors::IntoValueError as _,
 };
@@ -37,9 +40,9 @@ use crate::grpc::v2::{client::InterceptedService, error::LedgerApiError};
 /// 2. a set of user rights, where each right is represented by the [`Right`].
 ///
 /// A user resource, once it has been created, can be modified. In order to update the properties
-/// represented by the [`User`] use `update_user` (not yet implemented). The only fields that can be
-/// modified are those marked as `Modifiable`. In order to grant or revoke user rights use
-/// [`grant_user_rights`][UserManagementServiceClient::grant_user_rights] and
+/// represented by the [`User`] use [`update_user`][UserManagementServiceClient::update_user].
+/// The only fields that can be modified are those marked as `Modifiable`. In order to grant or
+/// revoke user rights use [`grant_user_rights`][UserManagementServiceClient::grant_user_rights] and
 /// [`revoke_user_rights`][UserManagementServiceClient::revoke_user_rights].
 #[derive(Clone, Debug)]
 pub struct UserManagementServiceClient {
@@ -144,8 +147,66 @@ impl UserManagementServiceClient {
             .map_err(Into::into)
     }
 
-    // TODO: implement update_user. I'm not implementing it right now, cause I'm not sure what will
-    // be the best interface for update_mask.
+    /// Update selected modifiable attributes of a user.
+    ///
+    /// Note that duplicated updates are rejected.
+    ///
+    /// # Arguments
+    ///
+    /// - `user_id` - The user to update.
+    /// - `updates` - List of updates to apply.
+    /// - `identity_provider_id` - The ID of the Identity Provider. If not set, assume the user is
+    ///   managed by the default identity provider.
+    ///
+    /// # Returns
+    ///
+    /// Updated user.
+    ///
+    /// # Required authorization
+    ///
+    /// ```plaintext
+    /// HasRight(ParticipantAdmin)
+    ///     OR IsAuthenticatedIdentityProviderAdmin(user.identity_provider_id)
+    /// ```
+    pub async fn update_user(
+        &self,
+        user_id: UserId,
+        updates: UserUpdates,
+        identity_provider_id: Option<LedgerString>,
+    ) -> Result<User, LedgerApiError> {
+        let mut user = User::new(user_id);
+        user.identity_provider_id = identity_provider_id;
+
+        let mut paths = Vec::new();
+        for update in updates.inner {
+            paths.push(update.mask_path().to_string());
+            match update {
+                UserUpdate::PrimaryParty(value) => user.primary_party = value,
+                UserUpdate::IsDeactivated(value) => user.is_deactivated = value,
+                UserUpdate::PrimaryPartyAuthentication(value) => {
+                    user.primary_party_authentication = value
+                }
+            }
+        }
+
+        let request = proto::UpdateUserRequest {
+            user: Some(user.into()),
+            update_mask: Some(FieldMask { paths }),
+        };
+
+        self.retry_handler
+            .call(&self.service, &request, |mut svc, req| async move {
+                svc.update_user(req)
+                    .await
+                    .map_err(LedgerApiError::from_status)
+            })
+            .await?
+            .user
+            .required_of::<proto::UpdateUserResponse>("user")
+            .no_msg()?
+            .try_into()
+            .map_err(Into::into)
+    }
 
     /// Delete an existing user and all its rights.
     ///
@@ -453,5 +514,54 @@ impl UserManagementServiceClient {
             .await?;
 
         Ok(())
+    }
+}
+
+/// Possible user update operations.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum UserUpdate {
+    /// Set [`primary_party`][User::primary_party] for the user.
+    PrimaryParty(Option<PartyId>),
+
+    /// Set [`is_deactivated`][User::is_deactivated] for the user.
+    IsDeactivated(bool),
+
+    /// Set [`primary_party_authentication`][User::primary_party_authentication] for the user.
+    PrimaryPartyAuthentication(bool),
+}
+
+impl UserUpdate {
+    fn mask_path(&self) -> &str {
+        match self {
+            UserUpdate::PrimaryParty(_) => "primary_party",
+            UserUpdate::IsDeactivated(_) => "is_deactivated",
+            UserUpdate::PrimaryPartyAuthentication(_) => "primary_party_authentication",
+        }
+    }
+}
+
+/// Input for [`UserManagementServiceClient::update_user`].
+#[derive(Clone, Debug)]
+pub struct UserUpdates {
+    inner: Vec<UserUpdate>,
+}
+
+impl UserUpdates {
+    /// Create new updates collection.
+    pub fn new(update: UserUpdate) -> Self {
+        Self {
+            inner: vec![update],
+        }
+    }
+
+    /// Add an update to the collection.
+    pub fn with(mut self, update: UserUpdate) -> Self {
+        self.inner.push(update);
+        self
+    }
+
+    pub fn as_slice(&self) -> &[UserUpdate] {
+        &self.inner
     }
 }

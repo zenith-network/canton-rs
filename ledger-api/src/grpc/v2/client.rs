@@ -15,7 +15,7 @@ use crate::grpc::v2::{
     error::{ClientBuildError, LedgerApiError, UnsupportedServerVersion},
     services::{
         ApiVersion, CommandServiceClient, PackageServiceClient, PartyManagementServiceClient,
-        StateServiceClient, UpdateServiceClient, VersionServiceClient,
+        StateServiceClient, UpdateServiceClient, UserManagementServiceClient, VersionServiceClient,
     },
 };
 
@@ -334,6 +334,17 @@ impl LedgerApiClient {
     pub fn party_management(&self) -> PartyManagementServiceClient {
         PartyManagementServiceClient::new(
             proto::admin::party_management_service_client::PartyManagementServiceClient::with_interceptor(
+                self.channel.clone(),
+                self.interceptor.clone(),
+            )
+            .max_decoding_message_size(self.max_decoding_message_size),
+            self.retry_handler.clone(),
+        )
+    }
+
+    pub fn user_management(&self) -> UserManagementServiceClient {
+        UserManagementServiceClient::new(
+            proto::admin::user_management_service_client::UserManagementServiceClient::with_interceptor(
                 self.channel.clone(),
                 self.interceptor.clone(),
             )

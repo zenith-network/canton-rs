@@ -6,6 +6,7 @@ mod package_service;
 mod party_management_service;
 mod state_service;
 mod update_service;
+mod user_management_service;
 mod version_service;
 
 pub use command_completion_service::{CommandCompletionServiceClient, CompletionResponse};
@@ -16,4 +17,5 @@ pub use package_service::PackageServiceClient;
 pub use party_management_service::{AllocatePartyRequest, PartyManagementServiceClient};
 pub use state_service::{ActiveContractResponse, StateServiceClient};
 pub use update_service::{SingleUpdate, StreamingUpdate, UpdateServiceClient, UpdatesPage};
+pub use user_management_service::UserManagementServiceClient;
 pub use version_service::{ApiVersion, VersionServiceClient};

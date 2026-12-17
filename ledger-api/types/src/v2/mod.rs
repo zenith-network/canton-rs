@@ -21,7 +21,7 @@ mod update_format;
 mod version;
 
 pub use acs::{ActiveContract, ContractEntry, IncompleteAssigned, IncompleteUnassigned};
-pub use admin::PartyDetails;
+pub use admin::{PartyDetails, Right, Rights, User, rights};
 pub use commands::{
     Command, Commands, Create, CreateAndExercise, CreateAndExerciseCommand, CreateCommand,
     Exercise, ExerciseByKey, ExerciseByKeyCommand, ExerciseCommand,
